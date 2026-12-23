@@ -26,10 +26,21 @@ body {
 .nav-logo {
   position: fixed;
   top: 10px;
-  width: 250px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 20px;
+  font-weight: normal;
+  color: black;
+  text-decoration: none;
   z-index: 50;
-  display: block;
   cursor: pointer;
+}
+
+.nav-logo:link,
+.nav-logo:visited,
+.nav-logo:hover,
+.nav-logo:active {
+  color: black;
+  text-decoration: none;
 }
 
 .nav-home {
@@ -38,20 +49,6 @@ body {
 
 .nav-shop {
   right: 12px;
-}
-
-.nav-logo img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.nav-home:hover img {
-  content: url("assets/home2.png");
-}
-
-.nav-shop:hover img {
-  content: url("assets/shop2.png");
 }
 
 .terms-label {
@@ -88,11 +85,7 @@ body {
   stroke-width: 1.8;
 }
 
-@media screen and (max-width: 600px) {
-  .nav-logo {
-    width: 150px;
-  }
-}
+
 
 /* GLO */
 .floating-symbol {
@@ -317,13 +310,9 @@ body {
 
 <a href="index.html"
    class="nav-logo nav-home"
-   onclick="window.location.reload(); return false;">
-  <img src="assets/home.png" alt="Home">
-</a>
+   onclick="window.location.reload(); return false;">S.S.H.C.</a>
 
-<a href="shop.html" class="nav-logo nav-shop">
-  <img src="assets/shop.png" alt="Shop">
-</a>
+<a href="shop.html" class="nav-logo nav-shop">Shop</a>
 
 <img
   src="assets/gallery/glo.png"
