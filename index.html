@@ -1489,32 +1489,6 @@ function startFloatingSymbol() {
 }
 
 
-/* =========================================
-   VISITOR COUNTER
-========================================= */
-
-async function countVisitor() {
-  try {
-    let visitorId = localStorage.getItem("stumbletoast_visitor_id");
-
-    if (!visitorId) {
-      visitorId = crypto.randomUUID();
-      localStorage.setItem("stumbletoast_visitor_id", visitorId);
-    }
-
-    await fetch(
-      "https://stumbletoastcounter.stumbletoast-stumbletoast.workers.dev/visit",
-      {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({visitorId})
-      }
-    );
-  } catch (error) {
-    console.error("Counter error:", error);
-  }
-}
-
 
 /* =========================================
    INITIALIZE
@@ -1522,7 +1496,6 @@ async function countVisitor() {
 
 startFloatingSymbol();
 buildGallery();
-countVisitor();
 
 </script>
 </body>
