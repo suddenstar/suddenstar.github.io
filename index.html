@@ -1,0 +1,1540 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gallery | kai</title>
+<style>
+/* BASE */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  font-family: Arial, Helvetica, sans-serif;
+}
+body {
+  background: white;
+  color: black;
+  overflow-x: hidden;
+}
+
+/* NAVIGATION */
+
+.nav-logo {
+  position: fixed;
+  top: 10px;
+  width: 250px;
+  z-index: 50;
+  display: block;
+  cursor: pointer;
+}
+
+.nav-home {
+  left: 12px;
+}
+
+.nav-shop {
+  right: 12px;
+}
+
+.nav-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.nav-home:hover img {
+  content: url("assets/home2.png");
+}
+
+.nav-shop:hover img {
+  content: url("assets/shop2.png");
+}
+
+.terms-label {
+  position: fixed;
+  left: 12px;
+  bottom: 10px;
+  font-size: 17px;
+  color: black;
+  text-decoration: none;
+  z-index: 50;
+}
+
+.location-label {
+  position: fixed;
+  bottom: 10px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  z-index: 50;
+}
+
+.instagram-label {
+  color: black;
+}
+
+.instagram-label svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+@media screen and (max-width: 600px) {
+  .nav-logo {
+    width: 150px;
+  }
+}
+
+/* GLO */
+.floating-symbol {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 180px;
+  height: auto;
+  z-index: 40;
+  opacity: 0;
+  pointer-events: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.floating-symbol.dragging { cursor: grabbing; }
+
+/* GALLERY */
+.gallery {
+  width: 90%;
+  max-width: 550px;
+  margin: 0 auto;
+  padding: 50px 0 60px;
+  display: flex;
+  flex-direction: column;
+}
+.gallery-row, .gallery-mixed-row {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+.gallery-item {
+  min-width: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.gallery-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.gallery-text {
+  align-self: flex-start;
+  max-width: 100%;
+  width: fit-content;
+  padding: 3px 6px;
+  background: white;
+  font-size: 18px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gallery-text a:link { color: #0000ee; }
+.gallery-text a:visited { color: #551a8b; }
+.gallery-text a:active { color: #ff0000; }
+
+/* MEDIA */
+.media-item {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: black;
+}
+.gallery-mixed-row > .media-item { width: auto; }
+.soundcloud-player, .youtube-player {
+  position: relative;
+  width: 100%;
+}
+.soundcloud-player { aspect-ratio: 5 / 4; }
+.youtube-player { aspect-ratio: 16 / 9; }
+.media-item iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.video-player {
+  position: relative;
+  width: 100%;
+}
+.video-player video {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+.media-info {
+  color: white;
+  padding: 8px 7px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.media-title { font-size: 14px; }
+.media-date { font-size: 10px; margin-top: 5px; }
+.mute-button {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: white;
+  cursor: pointer;
+}
+.mute-button[hidden] { display: none; }
+.mute-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px black);
+}
+
+/* LIGHTBOX */
+.lightbox {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0,0,0,.94);
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+}
+.lightbox.active { display: flex; }
+.lightbox img {
+  max-width: 86%;
+  max-height: 90%;
+  object-fit: contain;
+  cursor: zoom-in;
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: none;
+}
+.close-button, .lightbox-arrow {
+  position: absolute;
+  background: transparent;
+  color: white;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  z-index: 110;
+}
+.close-button {
+  top: 20px;
+  right: 30px;
+  font-size: 40px;
+  line-height: 1;
+}
+.lightbox-arrow {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 64px;
+  opacity: .65;
+}
+.lightbox-arrow:hover { opacity: 1; }
+.lightbox-arrow[hidden] { display: none; }
+.lightbox-prev { left: 4%; }
+.lightbox-next { right: 4%; }
+.lightbox-arrow svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* MOBILE */
+@media screen and (max-width: 600px) {
+  .gallery {
+    width: 94%;
+    max-width: 700px;
+    padding-bottom: 40px;
+  }
+  .gallery-row, .gallery-mixed-row {
+    flex-direction: column;
+  }
+  .gallery-row > .gallery-item,
+  .gallery-mixed-row > .gallery-item,
+  .gallery-mixed-row > .media-item {
+    width: 100% !important;
+    flex: none !important;
+  }
+  .gallery-text { font-size: 16px; }
+  .floating-symbol { width: 110px; }
+  .lightbox img {
+    max-width: 94%;
+    max-height: 85%;
+  }
+  .close-button { top: 15px; right: 20px; }
+  .lightbox-arrow { width: 32px; height: 50px; }
+  .lightbox-arrow svg { width: 18px; height: 18px; }
+  .mute-button {
+    width: 44px;
+    height: 44px;
+    bottom: 4px;
+    right: 4px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<a href="index.html"
+   class="nav-logo nav-home"
+   onclick="window.location.reload(); return false;">
+  <img src="assets/home.png" alt="Home">
+</a>
+
+<a href="shop.html" class="nav-logo nav-shop">
+  <img src="assets/shop.png" alt="Shop">
+</a>
+
+<img
+  src="assets/gallery/glo.png"
+  id="floatingSymbol"
+  class="floating-symbol"
+  alt="Floating symbol"
+  role="button"
+  tabindex="-1"
+  aria-pressed="false"
+  aria-label="Pause floating symbol"
+  draggable="false"
+>
+
+<main class="gallery" id="gallery"></main>
+
+<a href="terms.html" class="terms-label">Terms &amp; Conditions</a>
+
+<div class="location-label">
+  <a class="instagram-label"
+     href="https://www.instagram.com/5udden5/"
+     target="_blank"
+     rel="noopener noreferrer"
+     aria-label="Instagram">
+    <svg viewBox="0 0 24 24">
+      <rect x="2" y="2" width="20" height="20" rx="5"/>
+      <circle cx="12" cy="12" r="4.5"/>
+      <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/>
+    </svg>
+  </a>
+  <span>Tokyo, Japan 2026</span>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <button class="close-button" id="closeButton" aria-label="Close">&times;</button>
+  <button class="lightbox-arrow lightbox-prev" id="prevButton" aria-label="Previous image">
+    <svg viewBox="0 0 24 24"><path d="M15 4L7 12L15 20"/></svg>
+  </button>
+  <img id="lightboxImage" alt="" draggable="false">
+  <button class="lightbox-arrow lightbox-next" id="nextButton" aria-label="Next image">
+    <svg viewBox="0 0 24 24"><path d="M9 4L17 12L9 20"/></svg>
+  </button>
+</div>
+
+<script>
+
+/* =========================================
+   SETTINGS
+========================================= */
+
+const galleryFolder = "assets/gallery/";
+
+const gloSettings = {
+  entryDelay: 300,
+  speedX: 75,
+  speedY: 55,
+  rotationSpeed: 45,
+  bounceRadius: 0.45
+};
+
+
+/* =========================================
+   GALLERY CONTENTS
+========================================= */
+
+const layout = [
+
+  ["mia3.png"],
+
+  ["text:August (2025) <a href='https://www.instagram.com/gokou_studio/' target='_blank' rel='noopener noreferrer'>@gokou_studio</a>"],
+
+  ["gokou.png"],
+  ["gokou3.png", "gokou2.png"],
+  ["anarchy.png", "grafiti.png"],
+
+    ["santa2.png"],
+
+  ["text:Dec.02.2022 w/ <a href='https://www.instagram.com/totaldedly08river/' target='_blank' rel='noopener noreferrer'>Rakuto Sano</a>\n<a href='https://avyss-magazine.com/2022/12/02/40035/' target='_blank' rel='noopener noreferrer'>https://avyss-magazine.com/2022/12/02/40035/</a>"],
+
+  ["evanora.jpg"],
+
+ ["evanora2.jpg", "moreru.jpg"],
+  ["vybz.JPG"],
+  ["text:Untitled (2025)"],
+  ["mine.png"],
+  ["shimoda.png", "gradshow.jpg"],
+
+  ["soundcloud:https://soundcloud.com/user-202286394-991268468/adults-play-radio-w-sudden"],
+
+  ["mia2.png", "kelley.png"],
+  ["mia.png", "kiosk.jpg"],
+
+  ["text:MIHAMAASMELODIES - Thrasher"],
+  ["soundcloud:https://soundcloud.com/mihamaasmelodys/thrasher"],
+
+  ["text:Nov.01.2026 w/ <a href='https://www.instagram.com/eijinnn/?hl=en' target='_blank' rel='noopener noreferrer'>eijin</a>"],
+
+  ["sanka.png", "sanka2.png"],
+  ["text:jjunya - ベッドタウン (Live)"],
+  [{type: "video", src: "jjunya.mp4", audio: true}],
+
+  ["text:jjunya - あの川"],
+  ["youtube:https://www.youtube.com/watch?v=N59ILnOu0Mc"],
+
+  ["text:w/<a href='https://www.instagram.com/n1n__0/' target='_blank' rel='noopener noreferrer'>Nino</a> (2025)"],
+
+  ["easteast2026.jpg", "soundcloud:https://soundcloud.com/sex-magazine/sex-mix-007-kenji"],
+
+  ["text:Alan Vega: Deuce Avenue War, the Warriors V3 97: 91"],
+  ["vega1.png", "vega2.png"],
+
+  ["text:Protection Prayer (2023) 24p. Made with risograph   Shot in Mexico City, Mexico."],
+  ["pp1.jpg", "pp2.jpg"],
+  ["pp3.jpg", "pp4.jpg"],
+  ["cds.png"],
+
+  ["text:Chief Keef - H.U.R.T. (Teaser) | Bang 3 | @kollegekidd"],
+  ["youtube:https://www.youtube.com/watch?v=lJFH_oVmk4s"],
+
+  ["text:Ballout f/ Capo - Bugs (Official Video) Shot By @AZaeProduction"],
+  ["youtube:https://www.youtube.com/watch?v=V4tNz8QrHN4"],
+
+  ["necklace.png", "js.png"],
+  ["soundcloud:https://soundcloud.com/usacrave/sudden-star_signal_10"],
+  ["weed gun.png"],
+
+  ["text:[HinO dOs Mil MambOS] Dj Nedwyt-Fox"],
+  ["youtube:https://www.youtube.com/watch?v=VVWGFjGfeCA"],
+
+  ["text:Angie Reed - GOLD CHAINED LEOPARD OF THE GHETTO \"XYZ FREQUENCY\" (2005)"],
+  ["youtube:https://www.youtube.com/watch?v=7VftnIuPyj0"],
+
+  ["text:Cover for Velvet Veil (2026), Watercolor and ink on paper"],
+  ["velvet veil.png"],
+  ["vybz2.png"],
+
+  ["soundcloud:https://soundcloud.com/sudden-star/mix-for-blue-xp-2024718"],
+
+  ["dot movie.png", "dot movie2.png"],
+  ["text:2023"],
+  ["mitame1.jpg", "mitame2.jpg"],
+  ["mitame3.jpg"],
+  ["yellow tee.png"],
+
+  ["text:<a href='https://www.instagram.com/p/DBdtd7PyIKO/' target='_blank' rel='noopener noreferrer'>Nov.01.2024</a> Halloween Edition"],
+  ["ced.png"],
+  ["jack.jpg", "halloween.JPG"],
+  ["youtube:https://www.youtube.com/shorts/eYf5bljFJhw"],
+
+  ["text:All design for Le Makeup - The Crying Express (2026)"],
+  ["le jacket.png", "le record.png"],
+  ["lelyrics.png", "youtube:https://www.youtube.com/watch?v=p58huxSMJWQ"],
+
+  ["text:Yoshimi P-We And Yuka Honda – Flower With No Color"],
+  ["youtube:https://www.youtube.com/watch?v=7pOuHv8-bws"],
+
+  ["text:venti - La tête"],
+  ["youtube:https://www.youtube.com/watch?v=JVJUhaNy5jI"],
+
+  ["text:Reiko Kudo - 夏 [Summer] (1997)"],
+  ["youtube:https://www.youtube.com/watch?v=I94vi9YYfmY"],
+
+  ["text:Nov.27.2024"],
+  ["sabu.png", "pe.png"],
+  ["seoul.png", "vega3.png"],
+
+  ["text:Aug.23.2025"],
+  ["harto.png"],
+
+  ["text:Graduation show 2025"],
+  ["video:gradshow.mp4"],
+  ["gradshowhd.png"],
+  ["卒展2.jpg"],
+  ["卒展3.jpg"],
+
+  ["sprouse tiger.png", "taito.png"],
+  ["soundcloud:https://soundcloud.com/hkcrlive/coccyx-feat-sudden-star-30052025-1"],
+
+  ["text:Ghetto Millionaires (2010) Directed by Gilles Remiche "],
+  [2, 4],
+  [3, 5],
+  [1],
+  [6],
+
+  ["cocaine city.png"],
+  ["sprouse.png"],
+
+  ["text:<a href='https://www.instagram.com/ether.tokio/' target='_blank' rel='noopener noreferrer'>Adults Play Radio</a> 2020-2025 on HKCR"],
+  ["apr.jpg"],
+
+  ["text:bejaypeugeot & ioripraya - muddyy"],
+  ["youtube:https://www.youtube.com/watch?v=6wimcLWFl_E&list=RD6wimcLWFl_E&start_radio=1"],
+
+  ["text:Chief Keef - Red Rum"],
+  ["youtube:https://www.youtube.com/watch?v=ZUun5eD9jbM"],
+
+  ["text:Katie Jane Garside - Roadkill"],
+  ["youtube:https://www.youtube.com/watch?v=TaWcuF3BtMk"],
+
+  ["miyata.png"],
+  [10]
+
+];
+
+
+/* =========================================
+   ELEMENTS & UTILITIES
+========================================= */
+
+const $ = id => document.getElementById(id);
+
+const gallery = $("gallery");
+const lightbox = $("lightbox");
+const lightboxImage = $("lightboxImage");
+const floatingSymbol = $("floatingSymbol");
+const prevButton = $("prevButton");
+const nextButton = $("nextButton");
+
+const videos = new Set();
+let videoObserver = null;
+
+function createElement(tag, className = "") {
+  const element = document.createElement(tag);
+  element.className = className;
+  return element;
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(value, max));
+}
+
+
+/* =========================================
+   IMAGE & MEDIA
+========================================= */
+
+function loadGalleryImage(source) {
+  return new Promise(resolve => {
+    const img = new Image();
+    const filename = typeof source === "number"
+      ? `image${source}.png`
+      : source;
+
+    img.onload = () => {
+      const item = createElement("div", "gallery-item");
+      item.appendChild(img);
+      img.addEventListener("click", () => openLightbox(img));
+
+      resolve({
+        item,
+        ratio: img.naturalWidth / img.naturalHeight
+      });
+    };
+
+    img.onerror = () => resolve(null);
+    img.alt = filename;
+    img.decoding = "async";
+    img.src = galleryFolder + filename;
+  });
+}
+
+function getMediaData(source) {
+  if (source && typeof source === "object") return source;
+  if (typeof source !== "string") return null;
+
+  const match = source.match(/^(text|soundcloud|youtube|video):/);
+
+  if (match) {
+    return {
+      type: match[1],
+      src: source.slice(match[0].length)
+    };
+  }
+
+  if (/\.(mp4|webm)$/i.test(source)) {
+    return {type: "video", src: source};
+  }
+
+  return null;
+}
+
+function addMediaInfo(item, data) {
+  if (!data.title && !data.date) return;
+
+  const info = createElement("div", "media-info");
+
+  for (const key of ["title", "date"]) {
+    if (!data[key]) continue;
+
+    const text = createElement("div", "media-" + key);
+    text.textContent = data[key];
+    info.appendChild(text);
+  }
+
+  item.appendChild(info);
+}
+
+function getYouTubeID(source) {
+  if (/^[a-zA-Z0-9_-]{11}$/.test(source)) return source;
+
+  try {
+    const url = new URL(source);
+    const host = url.hostname.toLowerCase();
+
+    if (host === "youtu.be") return url.pathname.split("/")[1];
+
+    if (
+      host === "youtube.com" ||
+      host.endsWith(".youtube.com") ||
+      host === "youtube-nocookie.com" ||
+      host.endsWith(".youtube-nocookie.com")
+    ) {
+      if (url.searchParams.has("v")) {
+        return url.searchParams.get("v");
+      }
+
+      const parts = url.pathname.split("/");
+
+      if (["embed", "shorts", "live"].includes(parts[1])) {
+        return parts[2];
+      }
+    }
+  } catch (error) {
+    console.warn("Invalid YouTube URL:", source);
+  }
+
+  return null;
+}
+
+function createEmbed(data) {
+  const item = createElement("div", "media-item");
+  const player = createElement("div", data.type + "-player");
+  const iframe = document.createElement("iframe");
+
+  addMediaInfo(item, data);
+
+  if (data.type === "soundcloud") {
+    iframe.src =
+      "https://w.soundcloud.com/player/?url=" +
+      encodeURIComponent(data.src) +
+      "&color=%23ff5500" +
+      "&auto_play=false" +
+      "&hide_related=true" +
+      "&show_comments=true" +
+      "&show_user=true" +
+      "&show_reposts=false" +
+      "&show_teaser=false" +
+      "&visual=true";
+
+    iframe.title = "SoundCloud player";
+    iframe.allow = "autoplay";
+    iframe.setAttribute("scrolling", "no");
+
+  } else {
+    const id = getYouTubeID(data.src);
+    if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) return null;
+
+    iframe.src =
+      `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1`;
+
+    iframe.title = "YouTube player";
+    iframe.allow =
+      "accelerometer; autoplay; clipboard-write; encrypted-media; " +
+      "gyroscope; picture-in-picture; web-share; fullscreen";
+
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+  }
+
+  iframe.loading = "lazy";
+  player.appendChild(iframe);
+  item.appendChild(player);
+
+  return item;
+}
+
+
+/* =========================================
+   VIDEO & AUDIO
+========================================= */
+
+function createMuteButton(video, data) {
+  const button = createElement("button", "mute-button");
+
+  button.type = "button";
+  button.hidden = data.audio !== true;
+
+  function updateIcon() {
+    const icon = video.muted
+      ? '<path d="M16 9L22 15M22 9L16 15"/>'
+      : '<path d="M15 8A6 6 0 0 1 15 16M18 5A10 10 0 0 1 18 19"/>';
+
+    button.innerHTML = `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5L6 9H3V15H6L11 19Z"/>
+        ${icon}
+      </svg>
+    `;
+
+    const label = video.muted ? "Unmute" : "Mute";
+    button.setAttribute("aria-label", label);
+    button.title = label;
+  }
+
+  function detectAudio() {
+    if (data.audio === false) return;
+
+    if (
+      data.audio === true ||
+      video.audioTracks?.length > 0 ||
+      video.mozHasAudio === true ||
+      video.webkitAudioDecodedByteCount > 0
+    ) {
+      button.hidden = false;
+      video.removeEventListener("timeupdate", detectAudio);
+    }
+  }
+
+  button.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (video.muted) {
+      videos.forEach(other => {
+        if (other !== video) other.muted = true;
+      });
+
+      video.muted = false;
+      video.dataset.userPaused = "false";
+      video.play().catch(() => {});
+    } else {
+      video.muted = true;
+    }
+
+    updateIcon();
+  });
+
+  video.addEventListener("volumechange", updateIcon);
+
+  if (data.audio !== true && data.audio !== false) {
+    ["loadedmetadata", "loadeddata", "playing", "timeupdate"]
+      .forEach(event => video.addEventListener(event, detectAudio));
+
+    detectAudio();
+  }
+
+  updateIcon();
+  return button;
+}
+
+function createVideo(data) {
+  const item = createElement("div", "media-item");
+  const player = createElement("div", "video-player");
+  const video = document.createElement("video");
+
+  addMediaInfo(item, data);
+
+  video.src = galleryFolder + data.src;
+  video.loop = true;
+  video.muted = true;
+  video.defaultMuted = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+  video.controls = false;
+
+  video.setAttribute("muted", "");
+  video.setAttribute("playsinline", "");
+  video.setAttribute("webkit-playsinline", "");
+
+  video.dataset.userPaused = "false";
+  video.dataset.visible = "false";
+
+  video.addEventListener("click", () => {
+    if (video.paused) {
+      video.dataset.userPaused = "false";
+      video.play().catch(() => {});
+    } else {
+      video.dataset.userPaused = "true";
+      video.pause();
+    }
+  });
+
+  video.addEventListener("error", () => {
+    console.warn("Video not found:", data.src);
+    videoObserver?.unobserve(video);
+    videos.delete(video);
+    item.remove();
+  });
+
+  player.append(video, createMuteButton(video, data));
+  item.appendChild(player);
+  videos.add(video);
+
+  return item;
+}
+
+function updateVideo(video) {
+  const canPlay =
+    video.dataset.visible === "true" &&
+    video.dataset.userPaused !== "true" &&
+    !document.hidden &&
+    !lightbox.classList.contains("active");
+
+  if (canPlay) {
+    video.play().catch(() => {});
+  } else {
+    video.pause();
+  }
+}
+
+function setupVideoAutoplay() {
+  videoObserver?.disconnect();
+
+  videoObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      entry.target.dataset.visible = String(
+        entry.isIntersecting && entry.intersectionRatio >= 0.25
+      );
+
+      updateVideo(entry.target);
+    });
+  }, {threshold: [0, 0.25]});
+
+  videos.forEach(video => videoObserver.observe(video));
+}
+
+function pauseAllVideos() {
+  videos.forEach(video => video.pause());
+}
+
+function resumeVisibleVideos() {
+  videos.forEach(updateVideo);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseAllVideos();
+  else resumeVisibleVideos();
+});
+
+
+/* =========================================
+   BUILD GALLERY
+========================================= */
+
+function createMedia(data) {
+  switch (data.type) {
+    case "text": {
+      const item = createElement("div", "gallery-text");
+      item.innerHTML = data.src;
+      return item;
+    }
+
+    case "video":
+      return createVideo(data);
+
+    case "soundcloud":
+    case "youtube":
+      return createEmbed(data);
+
+    default:
+      return null;
+  }
+}
+
+async function buildRow(sources, mixed = false) {
+  const items = await Promise.all(sources.map(async source => {
+    const data = getMediaData(source);
+
+    if (!data) return loadGalleryImage(source);
+
+    const item = createMedia(data);
+    if (!item) return null;
+
+    return {
+      item,
+      ratio: data.type === "soundcloud" ? 5 / 4 : 16 / 9
+    };
+  }));
+
+  const available = items.filter(Boolean);
+  if (!available.length) return;
+
+  const row = createElement(
+    "div",
+    mixed ? "gallery-mixed-row" : "gallery-row"
+  );
+
+  available.forEach(({item, ratio}) => {
+    item.style.flex = `${ratio} 1 0px`;
+    row.appendChild(item);
+  });
+
+  gallery.appendChild(row);
+}
+
+async function buildGallery() {
+  pauseAllVideos();
+  gallery.innerHTML = "";
+  videos.clear();
+
+  const isEmbed = data =>
+    data && ["soundcloud", "youtube"].includes(data.type);
+
+  for (const entries of layout) {
+    if (!Array.isArray(entries)) continue;
+
+    const media = entries.map(getMediaData);
+
+    const mixed =
+      entries.length > 1 &&
+      media.some(isEmbed) &&
+      media.every(data =>
+        !data || (isEmbed(data) && !data.title && !data.date)
+      );
+
+    if (mixed) {
+      await buildRow(entries, true);
+      continue;
+    }
+
+    let images = [];
+
+    async function flushImages() {
+      if (!images.length) return;
+      await buildRow(images);
+      images = [];
+    }
+
+    for (const source of entries) {
+      const data = getMediaData(source);
+
+      if (!data) {
+        images.push(source);
+        continue;
+      }
+
+      await flushImages();
+
+      const item = createMedia(data);
+      if (item) gallery.appendChild(item);
+    }
+
+    await flushImages();
+  }
+
+  setupVideoAutoplay();
+}
+
+
+/* =========================================
+   LIGHTBOX
+========================================= */
+
+let galleryImages = [];
+let currentIndex = 0;
+let scale = 1;
+let previousOverflow = "";
+let touchMode = "";
+let startDistance = 0;
+let startScale = 1;
+let touchStartX = 0;
+let touchStartY = 0;
+let suppressClickUntil = 0;
+
+function collectGalleryImages() {
+  galleryImages = Array.from(
+    gallery.querySelectorAll(".gallery-item img")
+  );
+}
+
+function updateZoom() {
+  scale = clamp(scale, 1, 5);
+  lightboxImage.style.transform = `scale(${scale})`;
+  lightboxImage.style.cursor = scale > 1 ? "zoom-out" : "zoom-in";
+}
+
+function showImage(index) {
+  const count = galleryImages.length;
+  if (!count) return;
+
+  currentIndex = ((index % count) + count) % count;
+  lightboxImage.src = galleryImages[currentIndex].src;
+
+  scale = 1;
+  updateZoom();
+
+  prevButton.hidden = count < 2;
+  nextButton.hidden = count < 2;
+
+  if (count > 1) {
+    [-1, 1].forEach(direction => {
+      const preload = new Image();
+      preload.src =
+        galleryImages[(currentIndex + direction + count) % count].src;
+    });
+  }
+}
+
+function openLightbox(image) {
+  collectGalleryImages();
+
+  const index = galleryImages.indexOf(image);
+  if (index === -1) return;
+
+  pauseAllVideos();
+
+  previousOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+
+  lightbox.classList.add("active");
+  floatingSymbol.style.visibility = "hidden";
+
+  showImage(index);
+}
+
+function closeLightbox() {
+  if (!lightbox.classList.contains("active")) return;
+
+  lightbox.classList.remove("active");
+  lightboxImage.removeAttribute("src");
+  document.body.style.overflow = previousOverflow;
+  floatingSymbol.style.visibility = "visible";
+
+  scale = 1;
+  touchMode = "";
+  startDistance = 0;
+
+  updateZoom();
+  resumeVisibleVideos();
+}
+
+function moveImage(direction) {
+  const current = galleryImages[currentIndex];
+  collectGalleryImages();
+  showImage(galleryImages.indexOf(current) + direction);
+}
+
+prevButton.addEventListener("click", () => moveImage(-1));
+nextButton.addEventListener("click", () => moveImage(1));
+$("closeButton").addEventListener("click", closeLightbox);
+
+lightbox.addEventListener("click", event => {
+  if (
+    Date.now() >= suppressClickUntil &&
+    event.target === lightbox
+  ) closeLightbox();
+});
+
+lightbox.addEventListener("wheel", event => {
+  if (!lightbox.classList.contains("active")) return;
+
+  event.preventDefault();
+  scale += event.deltaY < 0 ? 0.2 : -0.2;
+  updateZoom();
+}, {passive: false});
+
+lightboxImage.addEventListener("click", event => {
+  event.stopPropagation();
+  if (Date.now() < suppressClickUntil) return;
+
+  scale = scale > 1 ? 1 : 2;
+  updateZoom();
+});
+
+function getDistance(touches) {
+  return Math.hypot(
+    touches[0].clientX - touches[1].clientX,
+    touches[0].clientY - touches[1].clientY
+  );
+}
+
+lightbox.addEventListener("touchstart", event => {
+  if (event.target.closest("button")) return;
+
+  if (event.touches.length === 2) {
+    touchMode = "pinch";
+    startDistance = getDistance(event.touches);
+    startScale = scale;
+  } else if (event.touches.length === 1) {
+    touchMode = "swipe";
+    touchStartX = event.touches[0].clientX;
+    touchStartY = event.touches[0].clientY;
+  }
+}, {passive: true});
+
+lightbox.addEventListener("touchmove", event => {
+  if (
+    touchMode === "pinch" &&
+    event.touches.length === 2 &&
+    startDistance > 0
+  ) {
+    event.preventDefault();
+    scale = startScale * getDistance(event.touches) / startDistance;
+    updateZoom();
+  }
+}, {passive: false});
+
+lightbox.addEventListener("touchend", event => {
+  if (touchMode === "pinch") {
+    suppressClickUntil = Date.now() + 400;
+    startDistance = 0;
+    if (!event.touches.length) touchMode = "";
+    return;
+  }
+
+  if (touchMode === "swipe" && event.changedTouches.length) {
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - touchStartX;
+    const dy = touch.clientY - touchStartY;
+
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      suppressClickUntil = Date.now() + 400;
+      if (scale === 1) moveImage(dx < 0 ? 1 : -1);
+    }
+  }
+
+  touchMode = "";
+  startDistance = 0;
+}, {passive: true});
+
+lightbox.addEventListener("touchcancel", () => {
+  touchMode = "";
+  startDistance = 0;
+});
+
+document.addEventListener("keydown", event => {
+  if (!lightbox.classList.contains("active")) return;
+
+  const actions = {
+    Escape: closeLightbox,
+    ArrowLeft: () => moveImage(-1),
+    ArrowRight: () => moveImage(1)
+  };
+
+  if (actions[event.key]) {
+    event.preventDefault();
+    actions[event.key]();
+  }
+});
+
+
+/* =========================================
+   GLO ANIMATION
+========================================= */
+
+function startFloatingSymbol() {
+  const symbol = floatingSymbol;
+
+  const {
+    entryDelay,
+    speedX,
+    speedY,
+    rotationSpeed,
+    bounceRadius
+  } = gloSettings;
+
+  let x = 0;
+  let y = 0;
+  let vx = speedX;
+  let vy = speedY;
+  let rotation = 0;
+
+  let width = 0;
+  let height = 0;
+  let screenWidth = 0;
+  let screenHeight = 0;
+  let bounds;
+
+  let initialized = false;
+  let entering = true;
+  let entrySide = 0;
+  let delayFinished = false;
+  let paused = false;
+  let pointer = null;
+  let lastTime = null;
+  let frame = null;
+
+  function updateDimensions() {
+    width = symbol.offsetWidth;
+    height = symbol.offsetHeight;
+
+    screenWidth = document.documentElement.clientWidth;
+    screenHeight = window.innerHeight;
+
+    const radius = Math.min(width, height) * bounceRadius;
+    const minX = Math.min(radius, screenWidth / 2);
+    const minY = Math.min(radius, screenHeight / 2);
+
+    bounds = {
+      minX,
+      maxX: screenWidth - minX,
+      minY,
+      maxY: screenHeight - minY
+    };
+  }
+
+  function keepInside() {
+    x = clamp(x, bounds.minX, bounds.maxX);
+    y = clamp(y, bounds.minY, bounds.maxY);
+  }
+
+  function render() {
+    symbol.style.transform =
+      `translate3d(${x - width / 2}px, ${y - height / 2}px, 0) ` +
+      `rotate(${rotation}deg)`;
+  }
+
+  function initializeEntrance() {
+    updateDimensions();
+
+    const outside = Math.hypot(width, height) / 2 + 2;
+
+    const randomX = bounds.minX +
+      (bounds.maxX - bounds.minX) * (0.2 + Math.random() * 0.6);
+
+    const randomY = bounds.minY +
+      (bounds.maxY - bounds.minY) * (0.2 + Math.random() * 0.6);
+
+    entrySide = Math.floor(Math.random() * 4);
+    rotation = Math.random() * 360;
+
+    switch (entrySide) {
+      case 0:
+        x = -outside;
+        y = randomY;
+        vx = speedX;
+        vy = y < screenHeight / 2 ? speedY : -speedY;
+        break;
+
+      case 1:
+        x = screenWidth + outside;
+        y = randomY;
+        vx = -speedX;
+        vy = y < screenHeight / 2 ? speedY : -speedY;
+        break;
+
+      case 2:
+        x = randomX;
+        y = -outside;
+        vx = x < screenWidth / 2 ? speedX : -speedX;
+        vy = speedY;
+        break;
+
+      case 3:
+        x = randomX;
+        y = screenHeight + outside;
+        vx = x < screenWidth / 2 ? speedX : -speedX;
+        vy = -speedY;
+        break;
+    }
+
+    initialized = true;
+    entering = true;
+
+    render();
+
+    symbol.style.opacity = "1";
+    symbol.style.pointerEvents = "auto";
+    symbol.tabIndex = 0;
+  }
+
+  function bounceX() {
+    if (x <= bounds.minX) {
+      x = bounds.minX;
+      vx = Math.abs(vx);
+    } else if (x >= bounds.maxX) {
+      x = bounds.maxX;
+      vx = -Math.abs(vx);
+    }
+  }
+
+  function bounceY() {
+    if (y <= bounds.minY) {
+      y = bounds.minY;
+      vy = Math.abs(vy);
+    } else if (y >= bounds.maxY) {
+      y = bounds.maxY;
+      vy = -Math.abs(vy);
+    }
+  }
+
+  function animate(time) {
+    const delta = lastTime === null
+      ? 0
+      : clamp((time - lastTime) / 1000, 0, 0.2);
+
+    lastTime = time;
+
+    if (
+      !paused &&
+      !pointer &&
+      !document.hidden &&
+      !lightbox.classList.contains("active")
+    ) {
+      rotation = (rotation + rotationSpeed * delta) % 360;
+
+      x += vx * delta;
+      y += vy * delta;
+
+      if (entering) {
+        if (entrySide < 2) bounceY();
+        else bounceX();
+
+        entering =
+          entrySide === 0 ? x < bounds.minX :
+          entrySide === 1 ? x > bounds.maxX :
+          entrySide === 2 ? y < bounds.minY :
+                            y > bounds.maxY;
+      }
+
+      if (!entering) {
+        bounceX();
+        bounceY();
+      }
+
+      render();
+    }
+
+    frame = requestAnimationFrame(animate);
+  }
+
+  function togglePause() {
+    paused = !paused;
+
+    symbol.setAttribute("aria-pressed", String(paused));
+    symbol.setAttribute(
+      "aria-label",
+      paused ? "Resume floating symbol" : "Pause floating symbol"
+    );
+
+    lastTime = null;
+  }
+
+  symbol.addEventListener("pointerdown", event => {
+    if (!initialized || pointer) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    pointer = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      symbolX: x,
+      symbolY: y,
+      moved: false
+    };
+
+    symbol.classList.add("dragging");
+    symbol.setPointerCapture(event.pointerId);
+    lastTime = null;
+  });
+
+  function updateDrag(event) {
+    if (!pointer || event.pointerId !== pointer.id) return;
+
+    const dx = event.clientX - pointer.startX;
+    const dy = event.clientY - pointer.startY;
+
+    if (Math.hypot(dx, dy) > 5) pointer.moved = true;
+    if (!pointer.moved) return;
+
+    entering = false;
+    x = pointer.symbolX + dx;
+    y = pointer.symbolY + dy;
+
+    keepInside();
+    render();
+  }
+
+  symbol.addEventListener("pointermove", updateDrag);
+
+  function clearPointer() {
+    pointer = null;
+    symbol.classList.remove("dragging");
+    lastTime = null;
+  }
+
+  symbol.addEventListener("pointerup", event => {
+    if (!pointer || event.pointerId !== pointer.id) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    updateDrag(event);
+
+    if (!pointer.moved) togglePause();
+
+    clearPointer();
+
+    if (symbol.hasPointerCapture(event.pointerId)) {
+      symbol.releasePointerCapture(event.pointerId);
+    }
+  });
+
+  function cancelDrag(event) {
+    if (pointer && event.pointerId === pointer.id) {
+      clearPointer();
+    }
+  }
+
+  symbol.addEventListener("pointercancel", cancelDrag);
+  symbol.addEventListener("lostpointercapture", cancelDrag);
+
+  symbol.addEventListener("dragstart", event => {
+    event.preventDefault();
+  });
+
+  symbol.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+  });
+
+  symbol.addEventListener("keydown", event => {
+    if (!initialized) return;
+
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (!event.repeat && !pointer) togglePause();
+    }
+  });
+
+  function handleResize() {
+    if (!initialized) return;
+
+    updateDimensions();
+
+    if (!entering) keepInside();
+
+    render();
+  }
+
+  window.addEventListener("resize", handleResize);
+  window.visualViewport?.addEventListener("resize", handleResize);
+
+  function start() {
+    if (!delayFinished || document.hidden) return;
+    if (!symbol.complete || !symbol.naturalWidth) return;
+    if (frame !== null) return;
+
+    if (!initialized) initializeEntrance();
+
+    lastTime = null;
+    frame = requestAnimationFrame(animate);
+  }
+
+  function stop() {
+    if (frame !== null) {
+      cancelAnimationFrame(frame);
+      frame = null;
+    }
+
+    lastTime = null;
+  }
+
+  symbol.addEventListener("load", start);
+
+  symbol.addEventListener("error", () => {
+    stop();
+    console.warn("Glo image not found:", symbol.src);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stop();
+    else start();
+  });
+
+  setTimeout(() => {
+    delayFinished = true;
+    start();
+  }, Math.max(0, entryDelay - performance.now()));
+}
+
+
+/* =========================================
+   VISITOR COUNTER
+========================================= */
+
+async function countVisitor() {
+  try {
+    let visitorId = localStorage.getItem("stumbletoast_visitor_id");
+
+    if (!visitorId) {
+      visitorId = crypto.randomUUID();
+      localStorage.setItem("stumbletoast_visitor_id", visitorId);
+    }
+
+    await fetch(
+      "https://stumbletoastcounter.stumbletoast-stumbletoast.workers.dev/visit",
+      {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({visitorId})
+      }
+    );
+  } catch (error) {
+    console.error("Counter error:", error);
+  }
+}
+
+
+/* =========================================
+   INITIALIZE
+========================================= */
+
+startFloatingSymbol();
+buildGallery();
+countVisitor();
+
+</script>
+</body>
+</html>
