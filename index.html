@@ -331,6 +331,7 @@ body {
 
 <img
   src="assets/gallery/glo.png"
+  decoding="async"
   id="floatingSymbol"
   class="floating-symbol"
   alt="Floating symbol"
@@ -343,6 +344,7 @@ body {
 
 <img
   src="assets/gallery/glo2.png"
+  decoding="async"
   id="floatingSymbol2"
   class="floating-symbol"
   alt="Floating symbol 2"
@@ -572,6 +574,51 @@ const nextButton = $("nextButton");
 
 const videos = new Set();
 let videoObserver = null;
+let mediaLoadObserver = null;
+
+// Reuse aspect ratios on return visits to avoid layout shifts.
+const sizeCacheKey = "sshc_gallery_sizes_v1";
+let sizeCache = Object.create(null);
+let sizeCacheDirty = false;
+let sizeCacheTimer = null;
+let galleryImageCount = 0;
+
+try {
+  const saved = JSON.parse(localStorage.getItem(sizeCacheKey) || "{}");
+  if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+    sizeCache = Object.assign(Object.create(null), saved);
+  }
+} catch (_) {}
+
+function knownSize(key) {
+  const size = sizeCache[key];
+  return Array.isArray(size) && size.length === 2 &&
+    size.every(n => Number.isFinite(n) && n > 0)
+    ? size : null;
+}
+
+function saveSizeCache() {
+  if (sizeCacheTimer !== null) clearTimeout(sizeCacheTimer);
+  sizeCacheTimer = null;
+  if (!sizeCacheDirty) return;
+  try {
+    localStorage.setItem(sizeCacheKey, JSON.stringify(sizeCache));
+  } catch (_) {}
+  sizeCacheDirty = false;
+}
+
+function rememberSize(key, width, height) {
+  if (!(width > 0 && height > 0)) return;
+  const old = knownSize(key);
+  if (old && old[0] === width && old[1] === height) return;
+  sizeCache[key] = [width, height];
+  sizeCacheDirty = true;
+  if (sizeCacheTimer === null) {
+    sizeCacheTimer = setTimeout(saveSizeCache, 600);
+  }
+}
+
+window.addEventListener("pagehide", saveSizeCache);
 
 function createElement(tag, className = "") {
   const element = document.createElement(tag);
@@ -588,29 +635,55 @@ function clamp(value, min, max) {
    IMAGE & MEDIA
 ========================================= */
 
-function loadGalleryImage(source) {
-  return new Promise(resolve => {
-    const img = new Image();
-    const filename = typeof source === "number"
-      ? `image${source}.png`
-      : source;
+function removeGalleryImage(img) {
+  const item = img.closest(".gallery-item");
+  if (!item) return;
+  const row = item.parentElement;
+  item.remove();
+  if (row && !row.children.length) row.remove();
+}
 
-    img.onload = () => {
-      const item = createElement("div", "gallery-item");
-      item.appendChild(img);
-      img.addEventListener("click", () => openLightbox(img));
+function createGalleryImage(source) {
+  const img = new Image();
+  const item = createElement("div", "gallery-item");
+  const filename = typeof source === "number"
+    ? `image${source}.png`
+    : source;
+  const url = galleryFolder + filename;
+  const size = knownSize(url);
+  const estimated = size || [4, 5];
+  const ratio = estimated[0] / estimated[1];
+  const index = galleryImageCount++;
 
-      resolve({
-        item,
-        ratio: img.naturalWidth / img.naturalHeight
-      });
-    };
+  // A placeholder reserves space even before the file downloads.
+  img.style.aspectRatio = `auto ${estimated[0]} / ${estimated[1]}`;
+  if (size) {
+    img.width = size[0];
+    img.height = size[1];
+  }
 
-    img.onerror = () => resolve(null);
-    img.alt = filename;
-    img.decoding = "async";
-    img.src = galleryFolder + filename;
+  img.addEventListener("load", () => {
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    img.width = w;
+    img.height = h;
+    img.style.aspectRatio = `auto ${w} / ${h}`;
+    item.style.flex = `${w / h} 1 0px`;
+    rememberSize(url, w, h);
   });
+
+  img.addEventListener("error", () => removeGalleryImage(img));
+  img.addEventListener("click", () => openLightbox(img));
+
+  img.alt = filename;
+  img.decoding = "async";
+  img.loading = index < 3 ? "eager" : "lazy";
+  img.fetchPriority = index === 0 ? "high" : "auto";
+  item.appendChild(img);
+  img.src = url;
+
+  return {item, ratio};
 }
 
 function getMediaData(source) {
@@ -689,7 +762,7 @@ function createEmbed(data) {
   addMediaInfo(item, data);
 
   if (data.type === "soundcloud") {
-    iframe.src =
+    iframe.dataset.src =
       "https://w.soundcloud.com/player/?url=" +
       encodeURIComponent(data.src) +
       "&color=%23ff5500" +
@@ -709,7 +782,7 @@ function createEmbed(data) {
     const id = getYouTubeID(data.src);
     if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) return null;
 
-    iframe.src =
+    iframe.dataset.src =
       `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1`;
 
     iframe.title = "YouTube player";
@@ -781,6 +854,7 @@ function createMuteButton(video, data) {
 
       video.muted = false;
       video.dataset.userPaused = "false";
+      loadDeferredMedia(video);
       video.play().catch(() => {});
     } else {
       video.muted = true;
@@ -809,12 +883,24 @@ function createVideo(data) {
 
   addMediaInfo(item, data);
 
-  video.src = galleryFolder + data.src;
+  const url = galleryFolder + data.src;
+  const size = knownSize(url) || [16, 9];
+
+  video.dataset.src = url;
+  video.style.aspectRatio = `${size[0]} / ${size[1]}`;
+  video.addEventListener("loadedmetadata", () => {
+    if (video.videoWidth && video.videoHeight) {
+      video.style.aspectRatio =
+        `${video.videoWidth} / ${video.videoHeight}`;
+      rememberSize(url, video.videoWidth, video.videoHeight);
+    }
+  });
+
   video.loop = true;
   video.muted = true;
   video.defaultMuted = true;
   video.playsInline = true;
-  video.preload = "metadata";
+  video.preload = "none";
   video.controls = false;
 
   video.setAttribute("muted", "");
@@ -827,6 +913,7 @@ function createVideo(data) {
   video.addEventListener("click", () => {
     if (video.paused) {
       video.dataset.userPaused = "false";
+      loadDeferredMedia(video);
       video.play().catch(() => {});
     } else {
       video.dataset.userPaused = "true";
@@ -837,6 +924,7 @@ function createVideo(data) {
   video.addEventListener("error", () => {
     console.warn("Video not found:", data.src);
     videoObserver?.unobserve(video);
+    mediaLoadObserver?.unobserve(video);
     videos.delete(video);
     item.remove();
   });
@@ -848,6 +936,37 @@ function createVideo(data) {
   return item;
 }
 
+// Load embeds and video metadata only when they approach the viewport.
+function loadDeferredMedia(element) {
+  const src = element.dataset.src;
+  if (!src) return;
+  delete element.dataset.src;
+  if (element.tagName === "VIDEO") element.preload = "metadata";
+  element.src = src;
+  mediaLoadObserver?.unobserve(element);
+}
+
+function setupDeferredMedia() {
+  mediaLoadObserver?.disconnect();
+
+  const elements = gallery.querySelectorAll(
+    "iframe[data-src], video[data-src]"
+  );
+
+  if (!("IntersectionObserver" in window)) {
+    elements.forEach(loadDeferredMedia);
+    return;
+  }
+
+  mediaLoadObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) loadDeferredMedia(entry.target);
+    });
+  }, {rootMargin: "600px 0px", threshold: 0});
+
+  elements.forEach(element => mediaLoadObserver.observe(element));
+}
+
 function updateVideo(video) {
   const canPlay =
     video.dataset.visible === "true" &&
@@ -856,6 +975,7 @@ function updateVideo(video) {
     !lightbox.classList.contains("active");
 
   if (canPlay) {
+    loadDeferredMedia(video);
     video.play().catch(() => {});
   } else {
     video.pause();
@@ -864,6 +984,7 @@ function updateVideo(video) {
 
 function setupVideoAutoplay() {
   videoObserver?.disconnect();
+  if (!("IntersectionObserver" in window)) return;
 
   videoObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
@@ -916,11 +1037,12 @@ function createMedia(data) {
   }
 }
 
-async function buildRow(sources, mixed = false) {
-  const items = await Promise.all(sources.map(async source => {
+// Build the entire layout in document order without waiting on downloads.
+function buildRow(sources, mixed = false) {
+  const available = sources.map(source => {
     const data = getMediaData(source);
 
-    if (!data) return loadGalleryImage(source);
+    if (!data) return createGalleryImage(source);
 
     const item = createMedia(data);
     if (!item) return null;
@@ -929,10 +1051,9 @@ async function buildRow(sources, mixed = false) {
       item,
       ratio: data.type === "soundcloud" ? 5 / 4 : 16 / 9
     };
-  }));
+  }).filter(Boolean);
 
-  const available = items.filter(Boolean);
-  if (!available.length) return;
+  if (!available.length) return null;
 
   const row = createElement(
     "div",
@@ -944,14 +1065,17 @@ async function buildRow(sources, mixed = false) {
     row.appendChild(item);
   });
 
-  gallery.appendChild(row);
+  return row;
 }
 
-async function buildGallery() {
+function buildGallery() {
   pauseAllVideos();
-  gallery.innerHTML = "";
+  videoObserver?.disconnect();
+  mediaLoadObserver?.disconnect();
   videos.clear();
+  galleryImageCount = 0;
 
+  const fragment = document.createDocumentFragment();
   const isEmbed = data =>
     data && ["soundcloud", "youtube"].includes(data.type);
 
@@ -959,7 +1083,6 @@ async function buildGallery() {
     if (!Array.isArray(entries)) continue;
 
     const media = entries.map(getMediaData);
-
     const mixed =
       entries.length > 1 &&
       media.some(isEmbed) &&
@@ -968,15 +1091,17 @@ async function buildGallery() {
       );
 
     if (mixed) {
-      await buildRow(entries, true);
+      const row = buildRow(entries, true);
+      if (row) fragment.appendChild(row);
       continue;
     }
 
     let images = [];
 
-    async function flushImages() {
+    function flushImages() {
       if (!images.length) return;
-      await buildRow(images);
+      const row = buildRow(images);
+      if (row) fragment.appendChild(row);
       images = [];
     }
 
@@ -988,15 +1113,16 @@ async function buildGallery() {
         continue;
       }
 
-      await flushImages();
-
+      flushImages();
       const item = createMedia(data);
-      if (item) gallery.appendChild(item);
+      if (item) fragment.appendChild(item);
     }
 
-    await flushImages();
+    flushImages();
   }
 
+  gallery.replaceChildren(fragment);
+  setupDeferredMedia();
   setupVideoAutoplay();
 }
 
@@ -1007,6 +1133,7 @@ async function buildGallery() {
 
 let galleryImages = [];
 let currentIndex = 0;
+let lightboxDirection = 1;
 let scale = 1;
 let previousOverflow = "";
 let touchMode = "";
@@ -1044,6 +1171,8 @@ function showImage(index) {
   if (count > 1) {
     [-1, 1].forEach(direction => {
       const preload = new Image();
+      preload.decoding = "async";
+      preload.fetchPriority = "low";
       preload.src =
         galleryImages[(currentIndex + direction + count) % count].src;
     });
@@ -1056,6 +1185,7 @@ function openLightbox(image) {
   const index = galleryImages.indexOf(image);
   if (index === -1) return;
 
+  lightboxDirection = 1;
   pauseAllVideos();
 
   previousOverflow = document.body.style.overflow;
@@ -1088,10 +1218,42 @@ function closeLightbox() {
 }
 
 function moveImage(direction) {
+  lightboxDirection = direction;
   const current = galleryImages[currentIndex];
   collectGalleryImages();
-  showImage(galleryImages.indexOf(current) + direction);
+  const index = galleryImages.indexOf(current);
+  showImage(index < 0 ? Math.min(currentIndex, galleryImages.length - 1)
+    : index + direction);
 }
+
+// A broken, not-yet-downloaded image is skipped instead of leaving a
+// blank lightbox. This also handles missing images at the end of the list.
+lightboxImage.addEventListener("error", () => {
+  if (!lightbox.classList.contains("active")) return;
+  const old = galleryImages.slice();
+  const failed = old[currentIndex];
+  if (!failed) return;
+  removeGalleryImage(failed);
+  collectGalleryImages();
+
+  if (!galleryImages.length) {
+    closeLightbox();
+    return;
+  }
+
+  const remaining = new Set(galleryImages);
+  for (let step = 1; step < old.length; step++) {
+    const next = old[
+      (currentIndex + lightboxDirection * step + old.length) % old.length
+    ];
+    if (remaining.has(next)) {
+      showImage(galleryImages.indexOf(next));
+      return;
+    }
+  }
+
+  showImage(0);
+});
 
 prevButton.addEventListener("click", () => moveImage(-1));
 nextButton.addEventListener("click", () => moveImage(1));
@@ -1600,6 +1762,9 @@ buildGallery();
 </script>
 </body>
 </html>
+
+
+
 
 
 
