@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -112,6 +111,16 @@ body {
   backface-visibility: hidden;
 }
 .floating-symbol.dragging { cursor: grabbing; }
+
+#floatingSymbol2 {
+  width: 142.2px;
+}
+
+@media screen and (max-width: 600px) {
+  #floatingSymbol2 {
+    width: 86.9px;
+  }
+}
 
 /* GALLERY */
 .gallery {
@@ -332,6 +341,18 @@ body {
   draggable="false"
 >
 
+<img
+  src="assets/gallery/glo2.png"
+  id="floatingSymbol2"
+  class="floating-symbol"
+  alt="Floating symbol 2"
+  role="button"
+  tabindex="-1"
+  aria-pressed="false"
+  aria-label="Pause floating symbol 2"
+  draggable="false"
+>
+
 <main class="gallery" id="gallery"></main>
 
 <a href="terms.html" class="terms-label">Terms &amp; Conditions</a>
@@ -545,6 +566,7 @@ const gallery = $("gallery");
 const lightbox = $("lightbox");
 const lightboxImage = $("lightboxImage");
 const floatingSymbol = $("floatingSymbol");
+const floatingSymbol2 = $("floatingSymbol2");
 const prevButton = $("prevButton");
 const nextButton = $("nextButton");
 
@@ -1040,7 +1062,9 @@ function openLightbox(image) {
   document.body.style.overflow = "hidden";
 
   lightbox.classList.add("active");
-  floatingSymbol.style.visibility = "hidden";
+  [floatingSymbol, floatingSymbol2].forEach(symbol => {
+    symbol.style.visibility = "hidden";
+  });
 
   showImage(index);
 }
@@ -1051,7 +1075,9 @@ function closeLightbox() {
   lightbox.classList.remove("active");
   lightboxImage.removeAttribute("src");
   document.body.style.overflow = previousOverflow;
-  floatingSymbol.style.visibility = "visible";
+  [floatingSymbol, floatingSymbol2].forEach(symbol => {
+    symbol.style.visibility = "visible";
+  });
 
   scale = 1;
   touchMode = "";
@@ -1175,8 +1201,30 @@ document.addEventListener("keydown", event => {
    GLO ANIMATION
 ========================================= */
 
-function startFloatingSymbol() {
-  const symbol = floatingSymbol;
+const gloBodies = [];
+
+function collideGlo() {
+  if (gloBodies.length !== 2) return;
+  const [a, b] = gloBodies.map(body => body.read());
+  if (!a.ready || !b.ready || (!a.moving && !b.moving)) return;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const distance = Math.hypot(dx, dy);
+  const limit = a.radius + b.radius;
+  if (distance >= limit) return;
+  const nx = distance > 0.001 ? dx / distance : 1;
+  const ny = distance > 0.001 ? dy / distance : 0;
+  const wa = a.moving ? 1 : 0, wb = b.moving ? 1 : 0;
+  const total = wa + wb;
+  const overlap = limit - distance + 0.5;
+  const relative = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+  const impulse = relative < 0 ? -2 * relative / total : 0;
+  gloBodies[0].apply(-nx * overlap * wa / total, -ny * overlap * wa / total,
+    -nx * impulse * wa, -ny * impulse * wa);
+  gloBodies[1].apply(nx * overlap * wb / total, ny * overlap * wb / total,
+    nx * impulse * wb, ny * impulse * wb);
+}
+
+function startFloatingSymbol(symbol, settings, initialSide) {
 
   const {
     entryDelay,
@@ -1184,7 +1232,7 @@ function startFloatingSymbol() {
     speedY,
     rotationSpeed,
     bounceRadius
-  } = gloSettings;
+  } = settings;
 
   let x = 0;
   let y = 0;
@@ -1206,6 +1254,29 @@ function startFloatingSymbol() {
   let pointer = null;
   let lastTime = null;
   let frame = null;
+
+  gloBodies.push({
+    read() {
+      const moving = !paused && !pointer;
+      return {ready: initialized && !entering, moving, x, y,
+        vx: moving ? vx : 0, vy: moving ? vy : 0,
+        radius: Math.min(width, height) * bounceRadius};
+    },
+    apply(dx, dy, dvx, dvy) {
+      if (paused || pointer) return;
+      x += dx; y += dy;
+      const speed = Math.hypot(vx, vy);
+      vx += dvx; vy += dvy;
+      const nextSpeed = Math.hypot(vx, vy);
+      if (nextSpeed > 0.001) {
+        vx *= speed / nextSpeed;
+        vy *= speed / nextSpeed;
+      } else {
+        vx = speedX; vy = speedY;
+      }
+      bounceX(); bounceY(); render();
+    }
+  });
 
   function updateDimensions() {
     width = symbol.offsetWidth;
@@ -1248,7 +1319,7 @@ function startFloatingSymbol() {
     const randomY = bounds.minY +
       (bounds.maxY - bounds.minY) * (0.2 + Math.random() * 0.6);
 
-    entrySide = Math.floor(Math.random() * 4);
+    entrySide = initialSide;
     rotation = Math.random() * 360;
 
     switch (entrySide) {
@@ -1345,6 +1416,7 @@ function startFloatingSymbol() {
         bounceY();
       }
 
+      collideGlo();
       render();
     }
 
@@ -1512,9 +1584,22 @@ function startFloatingSymbol() {
    INITIALIZE
 ========================================= */
 
-startFloatingSymbol();
+const firstEntrySide = Math.floor(Math.random() * 4);
+
+startFloatingSymbol(floatingSymbol, gloSettings, firstEntrySide);
+startFloatingSymbol(floatingSymbol2, {
+  ...gloSettings,
+  entryDelay: 850,
+  speedX: 45 + Math.random() * 15,
+  speedY: 85 + Math.random() * 20,
+  rotationSpeed: -35
+}, firstEntrySide ^ 1);
+
 buildGallery();
 
 </script>
 </body>
 </html>
+
+
+
