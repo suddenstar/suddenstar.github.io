@@ -1364,7 +1364,6 @@ document.addEventListener("keydown", event => {
 ========================================= */
 
 const gloBodies = [];
-const mobileGlo = () => matchMedia("(max-width: 600px) and (pointer: coarse)").matches;
 
 function collideGlo() {
   if (gloBodies.length !== 2) return;
@@ -1430,19 +1429,11 @@ function startFloatingSymbol(symbol, settings, initialSide) {
     apply(dx, dy, dvx, dvy) {
       if (paused || pointer) return;
       x += dx; y += dy;
-      const speed = Math.hypot(vx, vy);
       vx += dvx; vy += dvy;
       const nextSpeed = Math.hypot(vx, vy);
-      if (mobileGlo()) {
-        if (nextSpeed > maxFlickSpeed) {
-          vx *= maxFlickSpeed / nextSpeed;
-          vy *= maxFlickSpeed / nextSpeed;
-        }
-      } else if (nextSpeed > 0.001) {
-        vx *= speed / nextSpeed;
-        vy *= speed / nextSpeed;
-      } else {
-        vx = speedX; vy = speedY;
+      if (nextSpeed > maxFlickSpeed) {
+        vx *= maxFlickSpeed / nextSpeed;
+        vy *= maxFlickSpeed / nextSpeed;
       }
       bounceX(); bounceY(); render();
     }
@@ -1567,13 +1558,13 @@ function startFloatingSymbol(symbol, settings, initialSide) {
     ) {
       rotation = (rotation + rotationSpeed * delta) % 360;
 
-      if (mobileGlo() && !entering) {
+      if (!entering) {
         const speed = Math.hypot(vx, vy);
         const target = baseSpeed + (speed - baseSpeed) * Math.exp(-1.35 * delta);
         if (speed > 0.001) { vx *= target / speed; vy *= target / speed; }
         else { vx = speedX; vy = speedY; }
       }
-      const steps = mobileGlo() ? Math.max(1, Math.ceil(Math.hypot(vx, vy) * delta / 12)) : 1;
+      const steps = Math.max(1, Math.ceil(Math.hypot(vx, vy) * delta / 12));
       for (let i = 0; i < steps; i++) {
       x += vx * delta / steps;
       y += vy * delta / steps;
@@ -1628,7 +1619,7 @@ function startFloatingSymbol(symbol, settings, initialSide) {
       symbolX: x,
       symbolY: y,
       moved: false,
-      flick: event.pointerType === "touch" && mobileGlo(),
+      flick: true,
       samples: [{x: event.clientX, y: event.clientY, t: performance.now()}]
     };
 
