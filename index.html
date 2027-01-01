@@ -1551,12 +1551,11 @@ function startFloatingSymbol(symbol, settings, initialSide) {
 
     lastTime = time;
 
-    if (
-      !paused &&
-      !pointer &&
-      !document.hidden &&
-      !lightbox.classList.contains("active")
-    ) {
+   if (
+  !paused &&
+  !pointer &&
+  !document.hidden
+) {
       rotation = (rotation + rotationSpeed * delta) % 360;
 
       if (!entering) {
