@@ -1365,25 +1365,60 @@ document.addEventListener("keydown", event => {
 
 const gloBodies = [];
 
-function collideGlo() {
+// Swept circle collision: stop at first contact, even during a fast drag.
+function safeGloMove(body, tx, ty, reflect = false) {
+  const a = body.read();
+  const other = gloBodies.find(candidate => candidate !== body);
+  const b = other?.read();
+  if (!b?.ready || !a.ready) return {x: tx, y: ty};
+  const r = a.radius + b.radius + 1;
+  const ox = a.x - b.x, oy = a.y - b.y;
+  const dx = tx - a.x, dy = ty - a.y;
+  const aa = dx*dx + dy*dy;
+  const bb = ox*dx + oy*dy;
+  const cc = ox*ox + oy*oy - r*r;
+  if (aa < 1e-10 || bb >= 0) return {x: tx, y: ty};
+  const disc = bb*bb - aa*cc;
+  if (disc < 0) return {x: tx, y: ty};
+  const t = Math.max(0, (-bb - Math.sqrt(disc))/aa);
+  if (t > 1) return {x: tx, y: ty};
+  const x = a.x + dx*t, y = a.y + dy*t;
+  const len = Math.hypot(x-b.x,y-b.y) || 1;
+  const nx = (x-b.x)/len, ny = (y-b.y)/len;
+  if (reflect) {
+    const relative = (a.vx-b.vx)*nx + (a.vy-b.vy)*ny;
+    if (relative < 0) {
+      const impulse = -relative * (b.moving ? 1 : 2);
+      body.kick(nx*impulse, ny*impulse);
+      if (b.moving) other.kick(-nx*impulse,-ny*impulse);
+    }
+  }
+  return {x,y};
+}
+
+// Repair overlap after viewport resize, including two paused bodies.
+function separateGlo() {
   if (gloBodies.length !== 2) return;
-  const [a, b] = gloBodies.map(body => body.read());
-  if (!a.ready || !b.ready || (!a.moving && !b.moving)) return;
-  const dx = b.x - a.x, dy = b.y - a.y;
-  const distance = Math.hypot(dx, dy);
-  const limit = a.radius + b.radius;
-  if (distance >= limit) return;
-  const nx = distance > 0.001 ? dx / distance : 1;
-  const ny = distance > 0.001 ? dy / distance : 0;
-  const wa = a.moving ? 1 : 0, wb = b.moving ? 1 : 0;
-  const total = wa + wb;
-  const overlap = limit - distance + 0.5;
-  const relative = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-  const impulse = relative < 0 ? -2 * relative / total : 0;
-  gloBodies[0].apply(-nx * overlap * wa / total, -ny * overlap * wa / total,
-    -nx * impulse * wa, -ny * impulse * wa);
-  gloBodies[1].apply(nx * overlap * wb / total, ny * overlap * wb / total,
-    nx * impulse * wb, ny * impulse * wb);
+  const [a,b] = gloBodies.map(body => body.read());
+  if (!a.ready || !b.ready) return;
+  const r = a.radius+b.radius+1;
+  if (Math.hypot(a.x-b.x,a.y-b.y) >= r-0.001) return;
+  // Find the nearest legal position within the viewport for either body.
+  for (const i of [a.moving ? 0 : 1, a.moving ? 1 : 0]) {
+    const p = i===0?a:b, q=i===0?b:a;
+    let best = null, cost = Infinity;
+    for (let j=0;j<360;j++) {
+      const angle=j*Math.PI/180;
+      const x=q.x+r*Math.cos(angle), y=q.y+r*Math.sin(angle);
+      if (x<p.bounds.minX || x>p.bounds.maxX || y<p.bounds.minY || y>p.bounds.maxY) continue;
+      const d=Math.hypot(x-p.x,y-p.y);
+      if(d<cost){cost=d;best={x,y};}
+    }
+    if(best){gloBodies[i].place(best.x,best.y);return;}
+  }
+  // If neither can move alone, use opposite viewport corners.
+  gloBodies[0].place(a.bounds.minX,a.bounds.minY);
+  gloBodies[1].place(b.bounds.maxX,b.bounds.maxY);
 }
 
 function startFloatingSymbol(symbol, settings, initialSide) {
@@ -1419,25 +1454,21 @@ function startFloatingSymbol(symbol, settings, initialSide) {
   let lastTime = null;
   let frame = null;
 
-  gloBodies.push({
+  const body = {
     read() {
       const moving = !paused && !pointer;
-      return {ready: initialized && !entering, moving, x, y,
+      return {ready: initialized, moving, x, y, bounds,
         vx: moving ? vx : 0, vy: moving ? vy : 0,
-        radius: Math.min(width, height) * bounceRadius};
+        radius: Math.hypot(width, height) / 2};
     },
-    apply(dx, dy, dvx, dvy) {
-      if (paused || pointer) return;
-      x += dx; y += dy;
-      vx += dvx; vy += dvy;
-      const nextSpeed = Math.hypot(vx, vy);
-      if (nextSpeed > maxFlickSpeed) {
-        vx *= maxFlickSpeed / nextSpeed;
-        vy *= maxFlickSpeed / nextSpeed;
-      }
-      bounceX(); bounceY(); render();
+    place(nx, ny) { x=nx; y=ny; entering=false; render(); },
+    kick(dx, dy) {
+      vx += dx; vy += dy;
+      const speed = Math.hypot(vx, vy);
+      if (speed > maxFlickSpeed) { vx *= maxFlickSpeed/speed; vy *= maxFlickSpeed/speed; }
     }
-  });
+  };
+  gloBodies.push(body);
 
   function updateDimensions() {
     width = symbol.offsetWidth;
@@ -1515,6 +1546,7 @@ function startFloatingSymbol(symbol, settings, initialSide) {
 
     initialized = true;
     entering = true;
+    separateGlo();
 
     render();
 
@@ -1566,8 +1598,8 @@ function startFloatingSymbol(symbol, settings, initialSide) {
       }
       const steps = Math.max(1, Math.ceil(Math.hypot(vx, vy) * delta / 12));
       for (let i = 0; i < steps; i++) {
-      x += vx * delta / steps;
-      y += vy * delta / steps;
+      const next = safeGloMove(body, x + vx * delta / steps, y + vy * delta / steps, true);
+      x = next.x; y = next.y;
 
       if (entering) {
         if (entrySide < 2) bounceY();
@@ -1585,7 +1617,7 @@ function startFloatingSymbol(symbol, settings, initialSide) {
         bounceY();
       }
 
-      collideGlo();
+      separateGlo();
       }
       render();
     }
@@ -1643,10 +1675,11 @@ function startFloatingSymbol(symbol, settings, initialSide) {
     if (!pointer.moved) return;
 
     entering = false;
-    x = pointer.symbolX + dx;
-    y = pointer.symbolY + dy;
-
-    keepInside();
+    const next = safeGloMove(body,
+      clamp(pointer.symbolX + dx, bounds.minX, bounds.maxX),
+      clamp(pointer.symbolY + dy, bounds.minY, bounds.maxY));
+    x = next.x; y = next.y;
+    separateGlo();
     render();
   }
 
@@ -1727,7 +1760,7 @@ function startFloatingSymbol(symbol, settings, initialSide) {
     updateDimensions();
 
     if (!entering) keepInside();
-
+    separateGlo();
     render();
   }
 
@@ -1794,6 +1827,9 @@ buildGallery();
 </script>
 </body>
 </html>
+
+
+
 
 
 
