@@ -127,6 +127,11 @@ body {
   #floatingPill1 { width: 38px; }
 }
 
+#floatingPill2 { width: 85px; }
+@media screen and (max-width: 600px) {
+  #floatingPill2 { width: 54px; }
+}
+
 /* GALLERY */
 .gallery {
   width: 90%;
@@ -361,6 +366,7 @@ body {
 >
 
 <img src="assets/gallery/pill1.png" decoding="async" id="floatingPill1" class="floating-symbol" alt="Floating pill" role="button" tabindex="-1" aria-pressed="false" aria-label="Pause floating pill" draggable="false">
+<img src="assets/gallery/pill2.png" decoding="async" id="floatingPill2" class="floating-symbol" alt="Floating pill" role="button" tabindex="-1" aria-pressed="false" aria-label="Pause floating pill" draggable="false">
 
 <main class="gallery" id="gallery"></main>
 
@@ -578,6 +584,7 @@ const lightboxImage = $("lightboxImage");
 const floatingSymbol = $("floatingSymbol");
 const floatingSymbol2 = $("floatingSymbol2");
 const floatingPill1 = $("floatingPill1");
+const floatingPill2 = $("floatingPill2");
 const prevButton = $("prevButton");
 const nextButton = $("nextButton");
 
@@ -1201,7 +1208,7 @@ function openLightbox(image) {
   document.body.style.overflow = "hidden";
 
   lightbox.classList.add("active");
-  [floatingSymbol, floatingSymbol2, floatingPill1].forEach(symbol => {
+  [floatingSymbol, floatingSymbol2, floatingPill1, floatingPill2].forEach(symbol => {
     symbol.style.visibility = "hidden";
   });
 
@@ -1214,7 +1221,7 @@ function closeLightbox() {
   lightbox.classList.remove("active");
   lightboxImage.removeAttribute("src");
   document.body.style.overflow = previousOverflow;
-  [floatingSymbol, floatingSymbol2, floatingPill1].forEach(symbol => {
+  [floatingSymbol, floatingSymbol2, floatingPill1, floatingPill2].forEach(symbol => {
     symbol.style.visibility = "visible";
   });
 
@@ -1812,11 +1819,22 @@ startFloatingSymbol(floatingPill1, {
   rotationSpeed: 60
 }, (firstEntrySide + 2) % 4);
 
+startFloatingSymbol(floatingPill2, {
+  ...gloSettings,
+  entryDelay: 1550,
+  speedX: 70,
+  speedY: 80,
+  rotationSpeed: -50
+}, (firstEntrySide + 3) % 4);
+
 buildGallery();
 
 </script>
 </body>
 </html>
+
+
+
 
 
 
