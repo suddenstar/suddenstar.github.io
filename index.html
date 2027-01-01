@@ -1364,6 +1364,7 @@ document.addEventListener("keydown", event => {
 ========================================= */
 
 const gloBodies = [];
+const mobileGlo = () => matchMedia("(max-width: 600px) and (pointer: coarse)").matches;
 
 function collideGlo() {
   if (gloBodies.length !== 2) return;
@@ -1401,6 +1402,8 @@ function startFloatingSymbol(symbol, settings, initialSide) {
   let vx = speedX;
   let vy = speedY;
   let rotation = 0;
+  const baseSpeed = Math.hypot(speedX, speedY);
+  const maxFlickSpeed = 2200;
 
   let width = 0;
   let height = 0;
@@ -1430,7 +1433,12 @@ function startFloatingSymbol(symbol, settings, initialSide) {
       const speed = Math.hypot(vx, vy);
       vx += dvx; vy += dvy;
       const nextSpeed = Math.hypot(vx, vy);
-      if (nextSpeed > 0.001) {
+      if (mobileGlo()) {
+        if (nextSpeed > maxFlickSpeed) {
+          vx *= maxFlickSpeed / nextSpeed;
+          vy *= maxFlickSpeed / nextSpeed;
+        }
+      } else if (nextSpeed > 0.001) {
         vx *= speed / nextSpeed;
         vy *= speed / nextSpeed;
       } else {
@@ -1559,8 +1567,16 @@ function startFloatingSymbol(symbol, settings, initialSide) {
     ) {
       rotation = (rotation + rotationSpeed * delta) % 360;
 
-      x += vx * delta;
-      y += vy * delta;
+      if (mobileGlo() && !entering) {
+        const speed = Math.hypot(vx, vy);
+        const target = baseSpeed + (speed - baseSpeed) * Math.exp(-1.35 * delta);
+        if (speed > 0.001) { vx *= target / speed; vy *= target / speed; }
+        else { vx = speedX; vy = speedY; }
+      }
+      const steps = mobileGlo() ? Math.max(1, Math.ceil(Math.hypot(vx, vy) * delta / 12)) : 1;
+      for (let i = 0; i < steps; i++) {
+      x += vx * delta / steps;
+      y += vy * delta / steps;
 
       if (entering) {
         if (entrySide < 2) bounceY();
@@ -1579,6 +1595,7 @@ function startFloatingSymbol(symbol, settings, initialSide) {
       }
 
       collideGlo();
+      }
       render();
     }
 
@@ -1610,7 +1627,9 @@ function startFloatingSymbol(symbol, settings, initialSide) {
       startY: event.clientY,
       symbolX: x,
       symbolY: y,
-      moved: false
+      moved: false,
+      flick: event.pointerType === "touch" && mobileGlo(),
+      samples: [{x: event.clientX, y: event.clientY, t: performance.now()}]
     };
 
     symbol.classList.add("dragging");
@@ -1621,6 +1640,11 @@ function startFloatingSymbol(symbol, settings, initialSide) {
   function updateDrag(event) {
     if (!pointer || event.pointerId !== pointer.id) return;
 
+    if (pointer.flick) {
+      const now = performance.now();
+      pointer.samples.push({x: event.clientX, y: event.clientY, t: now});
+      pointer.samples = pointer.samples.filter(p => now - p.t <= 110);
+    }
     const dx = event.clientX - pointer.startX;
     const dy = event.clientY - pointer.startY;
 
@@ -1652,6 +1676,23 @@ function startFloatingSymbol(symbol, settings, initialSide) {
     updateDrag(event);
 
     if (!pointer.moved) togglePause();
+    else if (pointer.flick) {
+      const samples = pointer.samples;
+      const first = samples[0], last = samples[samples.length - 1];
+      const dt = (last.t - first.t) / 1000;
+      if (dt >= 0.008) {
+        const fx = (last.x - first.x) / dt;
+        const fy = (last.y - first.y) / dt;
+        const speed = Math.hypot(fx, fy);
+        if (speed > 120) {
+          const launch = Math.min(maxFlickSpeed, speed * 1.35);
+          vx = fx / speed * launch;
+          vy = fy / speed * launch;
+          if (paused) togglePause();
+          bounceX(); bounceY();
+        }
+      }
+    }
 
     clearPointer();
 
@@ -1762,6 +1803,9 @@ buildGallery();
 </script>
 </body>
 </html>
+
+
+
 
 
 
