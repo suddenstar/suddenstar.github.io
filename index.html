@@ -122,6 +122,11 @@ body {
   }
 }
 
+#floatingPill1 { width: 70px; }
+@media screen and (max-width: 600px) {
+  #floatingPill1 { width: 45px; }
+}
+
 /* GALLERY */
 .gallery {
   width: 90%;
@@ -355,6 +360,8 @@ body {
   draggable="false"
 >
 
+<img src="assets/gallery/pill1.png" decoding="async" id="floatingPill1" class="floating-symbol" alt="Floating pill" role="button" tabindex="-1" aria-pressed="false" aria-label="Pause floating pill" draggable="false">
+
 <main class="gallery" id="gallery"></main>
 
 <a href="terms.html" class="terms-label">Terms &amp; Conditions</a>
@@ -570,6 +577,7 @@ const lightbox = $("lightbox");
 const lightboxImage = $("lightboxImage");
 const floatingSymbol = $("floatingSymbol");
 const floatingSymbol2 = $("floatingSymbol2");
+const floatingPill1 = $("floatingPill1");
 const prevButton = $("prevButton");
 const nextButton = $("nextButton");
 
@@ -1193,7 +1201,7 @@ function openLightbox(image) {
   document.body.style.overflow = "hidden";
 
   lightbox.classList.add("active");
-  [floatingSymbol, floatingSymbol2].forEach(symbol => {
+  [floatingSymbol, floatingSymbol2, floatingPill1].forEach(symbol => {
     symbol.style.visibility = "hidden";
   });
 
@@ -1206,7 +1214,7 @@ function closeLightbox() {
   lightbox.classList.remove("active");
   lightboxImage.removeAttribute("src");
   document.body.style.overflow = previousOverflow;
-  [floatingSymbol, floatingSymbol2].forEach(symbol => {
+  [floatingSymbol, floatingSymbol2, floatingPill1].forEach(symbol => {
     symbol.style.visibility = "visible";
   });
 
@@ -1367,8 +1375,15 @@ document.addEventListener("keydown", event => {
 const gloBodies = [];
 
 function collideGlo() {
-  if (gloBodies.length !== 2) return;
-  const [a, b] = gloBodies.map(body => body.read());
+  for (let i = 0; i < gloBodies.length; i++) {
+    for (let j = i + 1; j < gloBodies.length; j++) {
+      collidePair(gloBodies[i], gloBodies[j]);
+    }
+  }
+}
+
+function collidePair(bodyA, bodyB) {
+  const a = bodyA.read(), b = bodyB.read();
   if (!a.ready || !b.ready || (!a.moving && !b.moving)) return;
   const dx = b.x - a.x, dy = b.y - a.y;
   const distance = Math.hypot(dx, dy);
@@ -1381,9 +1396,9 @@ function collideGlo() {
   const overlap = limit - distance + 0.5;
   const relative = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
   const impulse = relative < 0 ? -2 * relative / total : 0;
-  gloBodies[0].apply(-nx * overlap * wa / total, -ny * overlap * wa / total,
+  bodyA.apply(-nx * overlap * wa / total, -ny * overlap * wa / total,
     -nx * impulse * wa, -ny * impulse * wa);
-  gloBodies[1].apply(nx * overlap * wb / total, ny * overlap * wb / total,
+  bodyB.apply(nx * overlap * wb / total, ny * overlap * wb / total,
     nx * impulse * wb, ny * impulse * wb);
 }
 
@@ -1789,10 +1804,21 @@ startFloatingSymbol(floatingSymbol2, {
   rotationSpeed: -35
 }, firstEntrySide ^ 1);
 
+startFloatingSymbol(floatingPill1, {
+  ...gloSettings,
+  entryDelay: 1200,
+  speedX: 85,
+  speedY: 65,
+  rotationSpeed: 60
+}, (firstEntrySide + 2) % 4);
+
 buildGallery();
 
 </script>
 </body>
 </html>
+
+
+
 
 
